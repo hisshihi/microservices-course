@@ -432,7 +432,7 @@ tasks:
     deps: [ tools:buf ]
     cmds:
       - '{{.STEP}} "buf lint"'
-      - '{{.BUF}} lint'
+      - '{{.BUF}} lint shared/proto'
       - '{{.OK}} "proto без замечаний"'
 
 
