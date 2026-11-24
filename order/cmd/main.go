@@ -16,7 +16,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	googleuuid "github.com/google/uuid"
 	orderv1 "github.com/hisshihi/microservices-course/shared/pkg/openapi/order/v1"
 )
 
@@ -76,72 +75,6 @@ func NewOrderStorage() *OrderStorage {
 	}
 }
 
-func (s *OrderStorage) Save(userUUID uuid.UUID, partUUIDs []uuid.UUID) (*Order, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	order, ok := s.order[userUUID.String()]
-	if ok {
-		order.PartUUIDs = append(order.PartUUIDs, partUUIDs...)
-		order.Status = PendingPayment
-		return order, nil
-	}
-	order = &Order{
-		UserUUID:  userUUID,
-		OrderUUID: uuid.NewV7(),
-		PartUUIDs: partUUIDs,
-		Status:    PendingPayment,
-	}
-	s.order[order.OrderUUID.String()] = order
-	return order, nil
-}
-
-func (s *OrderStorage) GetOrder(orderUUID string) (*Order, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	order, ok := s.order[orderUUID]
-	if !ok {
-		return nil, ErrOrderNotFound
-	}
-	return order, nil
-}
-
-func (s *OrderStorage) mapOrderStorageToOrderv1(orderUUIDStr string) (*orderv1.Order, error) {
-	order, err := s.GetOrder(orderUUIDStr)
-	if err != nil {
-		return nil, err
-	}
-
-	googleUUIDs := make([]googleuuid.UUID, 0, len(order.PartUUIDs))
-	for _, partUUID := range order.PartUUIDs {
-		googleUUIDs = append(googleUUIDs, googleuuid.UUID(partUUID))
-	}
-
-	var transactionUUID orderv1.OptUUID
-	if order.TransactionUUID != nil {
-		transactionUUID = orderv1.OptUUID{Set: true, Value: googleuuid.UUID(*order.TransactionUUID)}
-	} else {
-		transactionUUID = orderv1.OptUUID{Set: false}
-	}
-
-	var paymentMethod orderv1.OptPaymentMethodEnum
-	if order.PaymentMethod != nil {
-		paymentMethodString := order.PaymentMethod.String()
-		paymentMethod = orderv1.OptPaymentMethodEnum{Set: true, Value: orderv1.PaymentMethodEnum(paymentMethodString)}
-	} else {
-		paymentMethod = orderv1.OptPaymentMethodEnum{Set: false}
-	}
-
-	return &orderv1.Order{
-		UserUUID:        googleuuid.UUID(order.UserUUID),
-		OrderUUID:       googleuuid.UUID(order.OrderUUID),
-		PartUuids:       googleUUIDs,
-		TotalPrice:      float32(order.TotalPrice),
-		TransactionUUID: transactionUUID,
-		PaymentMethod:   paymentMethod,
-		Status:          orderv1.StatusEnum(order.Status.String()),
-	}, nil
-}
-
 type OrderHandler struct {
 	orderStorage *OrderStorage
 }
@@ -151,32 +84,15 @@ func NewOrderHandler(orderStorage *OrderStorage) *OrderHandler {
 }
 
 func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderRequest) (orderv1.CreateOrderRes, error) {
-	parts := make([]uuid.UUID, 0, len(req.GetPartUuids()))
-	for _, part := range req.GetPartUuids() {
-		parts = append(parts, uuid.UUID(part))
-	}
-	save, err := h.orderStorage.Save(uuid.UUID(req.UserUUID), parts)
-	if err != nil {
-		log.Printf("Ошибка при сохранении заказа: %v\n", err)
-		return nil, h.NewError(ctx, err)
-	}
+	// TODO: сохранение order
 
-	return &orderv1.CreateOrderResponse{OrderUUID: save.OrderUUID.String(), TotalPrice: float32(save.TotalPrice)}, nil
+	return &orderv1.CreateOrderResponse{}, nil
 }
 
 func (h *OrderHandler) GetOrderByUUID(ctx context.Context, params orderv1.GetOrderByUUIDParams) (orderv1.GetOrderByUUIDRes, error) {
-	order, err := h.orderStorage.mapOrderStorageToOrderv1(params.OrderUUID.String())
-	if err != nil {
-		if errors.Is(err, ErrOrderNotFound) {
-			return &orderv1.GetOrderNotFound{
-				Code:    "order_not_found",
-				Message: "Заказ не найден",
-			}, nil
-		}
-		return nil, h.NewError(ctx, err)
-	}
+	// TODO: получение order по uuid
 
-	return order, nil
+	return nil, nil
 }
 
 func (h *OrderHandler) NewError(_ context.Context, err error) *orderv1.GenericErrorStatusCode {

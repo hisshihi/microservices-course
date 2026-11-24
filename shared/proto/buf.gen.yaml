@@ -1,0 +1,4 @@
+version: v2
+
+plugins:
+  - out: protoc-gen-go
