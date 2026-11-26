@@ -65,14 +65,21 @@ type Order struct {
 }
 
 type OrderStorage struct {
-	mu    sync.Mutex
-	order map[string]*Order
+	mu    sync.RWMutex
+	order map[uuid.UUID]*Order
 }
 
 func NewOrderStorage() *OrderStorage {
 	return &OrderStorage{
-		order: make(map[string]*Order),
+		order: make(map[uuid.UUID]*Order),
 	}
+}
+
+func (s *OrderStorage) CreateOrder(order *Order) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.order[order.OrderUUID] = order
+	return nil
 }
 
 type OrderHandler struct {
@@ -84,9 +91,32 @@ func NewOrderHandler(orderStorage *OrderStorage) *OrderHandler {
 }
 
 func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderRequest) (orderv1.CreateOrderRes, error) {
-	// TODO: сохранение order
+	orderUUID := uuid.New()
 
-	return &orderv1.CreateOrderResponse{}, nil
+	partUUIDs := make([]uuid.UUID, 0, len(req.PartUuids))
+	for _, part := range req.PartUuids {
+		partUUIDs = append(partUUIDs, uuid.UUID(part))
+	}
+
+	order := Order{
+		UserUUID:  uuid.UUID(req.UserUUID),
+		OrderUUID: orderUUID,
+		PartUUIDs: partUUIDs,
+		Status:    PendingPayment,
+	}
+
+	err := h.orderStorage.CreateOrder(&order)
+	if err != nil {
+		return &orderv1.CreateOrderInternalError{
+			Code:    "Ошибка при создании заказа",
+			Message: "При создании заказа возникла ошибка. Пожалуйста, попробуйте позже или обратитесь в поддержку",
+		}, nil
+	}
+
+	return &orderv1.CreateOrderResponse{
+		OrderUUID:  orderUUID.String(),
+		TotalPrice: 0, // TODO: временно
+	}, nil
 }
 
 func (h *OrderHandler) GetOrderByUUID(ctx context.Context, params orderv1.GetOrderByUUIDParams) (orderv1.GetOrderByUUIDRes, error) {
