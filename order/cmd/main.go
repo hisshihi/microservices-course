@@ -16,10 +16,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	guuid "github.com/google/uuid"
 	orderv1 "github.com/hisshihi/microservices-course/shared/pkg/openapi/order/v1"
 )
 
-var ErrOrderNotFound = errors.New("order with uuid not found")
+var ErrOrderNotFound = errors.New("order not found")
 
 const (
 	httpAddr          = "8080"
@@ -82,6 +83,16 @@ func (s *OrderStorage) CreateOrder(order *Order) error {
 	return nil
 }
 
+func (s *OrderStorage) GetOrder(orderID string) (*Order, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	order, ok := s.order[orderID]
+	if !ok {
+		return nil, ErrOrderNotFound
+	}
+	return order, nil
+}
+
 type OrderHandler struct {
 	orderStorage *OrderStorage
 }
@@ -108,7 +119,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 	err := h.orderStorage.CreateOrder(&order)
 	if err != nil {
 		return &orderv1.CreateOrderInternalError{
-			Code:    "Ошибка при создании заказа",
+			Code:    "invalid_create_order",
 			Message: "При создании заказа возникла ошибка. Пожалуйста, попробуйте позже или обратитесь в поддержку",
 		}, nil
 	}
@@ -120,6 +131,24 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 }
 
 func (h *OrderHandler) GetOrderByUUID(ctx context.Context, params orderv1.GetOrderByUUIDParams) (orderv1.GetOrderByUUIDRes, error) {
+	order, err := h.orderStorage.GetOrder(params.OrderUUID.String())
+	if err != nil {
+		return &orderv1.GetOrderNotFound{Code: "order_not_found", Message: "Заказ не найден"}, nil
+	}
+
+	partUUIDs := make([]guuid.UUID, 0, len(order.PartUUIDs))
+	for _, part := range order.PartUUIDs {
+		partUUIDs = append(partUUIDs, guuid.UUID(part))
+	}
+
+	return &orderv1.Order{
+		UserUUID:        guuid.UUID(order.UserUUID),
+		OrderUUID:       guuid.UUID(order.OrderUUID),
+		TotalPrice:      float32(order.TotalPrice),
+		TransactionUUID: orderv1.OptUUID{Set: false},
+		Status:          orderv1.StatusEnum(order.Status),
+		PartUuids:       partUUIDs,
+	}, nil
 }
 
 func (h *OrderHandler) NewError(_ context.Context, err error) *orderv1.GenericErrorStatusCode {
