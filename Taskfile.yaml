@@ -1,4 +1,4 @@
-version: '3'
+version: "3"
 
 # =============================================================================
 #  Универсальный Taskfile для Go-сервисов (Go 1.27+)
@@ -26,13 +26,13 @@ version: '3'
 # =============================================================================
 
 silent: true
-dotenv: [ '.env' ]
+dotenv: [".env"]
 
 vars:
   # ------------------------------------------------------------ проект ---
   APP: microservices-course
   CMD: ./cmd
-  BIN_DIR: '{{.ROOT_DIR}}/bin'
+  BIN_DIR: "{{.ROOT_DIR}}/bin"
   PROTO_DIR: internal/api/proto
   PB_DIR: internal/api/pb
   MAIN_BRANCH: main
@@ -44,12 +44,17 @@ vars:
   BUF_VERSION: 1.75.0
   PROTOC_GEN_GO_VERSION: 1.36.12
   PROTOC_GEN_GO_GRPC_VERSION: 1.6.2
+  OGEN_VERSION: 1.25.0
 
-  GOLANGCI_LINT: '{{.BIN_DIR}}/golangci-lint'
-  GOOSE: '{{.BIN_DIR}}/goose'
-  BUF: '{{.BIN_DIR}}/buf'
-  PROTOC_GEN_GO: '{{.BIN_DIR}}/protoc-gen-go'
-  PROTOC_GEN_GO_GRPC: '{{.BIN_DIR}}/protoc-gen-go-grpc'
+  GOLANGCI_LINT: "{{.BIN_DIR}}/golangci-lint"
+  GOOSE: "{{.BIN_DIR}}/goose"
+  BUF: "{{.BIN_DIR}}/buf"
+  PROTOC_GEN_GO: "{{.BIN_DIR}}/protoc-gen-go"
+  PROTOC_GEN_GO_GRPC: "{{.BIN_DIR}}/protoc-gen-go-grpc"
+  OGEN: "{{.BIN_DIR}}/ogen"
+
+  OPENAPI_SPEC: shared/api/order/v1/order.openapi.yaml
+  OPENAPI_OUT: shared/pkg/openapi
 
   GO_VERSION:
     sh: go env GOVERSION
@@ -101,7 +106,14 @@ tasks:
 
   tools:
     desc: Установить инструменты в ./bin (уже установленные нужной версии пропускаются)
-    deps: [ tools:golangci-lint, tools:goose, tools:buf, tools:protoc-gen-go, tools:protoc-gen-go-grpc ]
+    deps:
+      [
+        tools:golangci-lint,
+        tools:goose,
+        tools:buf,
+        tools:protoc-gen-go,
+        tools:protoc-gen-go-grpc,
+      ]
     cmds:
       - '{{.STEP}} "Инструменты в ./bin"'
       - |
@@ -121,7 +133,12 @@ tasks:
       - '{{.GOLANGCI_LINT}} version 2>/dev/null | grep -qF "{{.GO_VERSION}}"'
     cmds:
       - task: _install
-        vars: { NAME: golangci-lint, VERSION: '{{.GOLANGCI_LINT_VERSION}}', PKG: github.com/golangci/golangci-lint/v2/cmd/golangci-lint }
+        vars:
+          {
+            NAME: golangci-lint,
+            VERSION: "{{.GOLANGCI_LINT_VERSION}}",
+            PKG: github.com/golangci/golangci-lint/v2/cmd/golangci-lint,
+          }
 
   tools:goose:
     internal: true
@@ -129,7 +146,12 @@ tasks:
       - '{{.GOOSE}} -version 2>/dev/null | grep -qF "{{.GOOSE_VERSION}}"'
     cmds:
       - task: _install
-        vars: { NAME: goose, VERSION: '{{.GOOSE_VERSION}}', PKG: github.com/pressly/goose/v3/cmd/goose }
+        vars:
+          {
+            NAME: goose,
+            VERSION: "{{.GOOSE_VERSION}}",
+            PKG: github.com/pressly/goose/v3/cmd/goose,
+          }
 
   tools:buf:
     internal: true
@@ -137,7 +159,12 @@ tasks:
       - '{{.BUF}} --version 2>/dev/null | grep -qF "{{.BUF_VERSION}}"'
     cmds:
       - task: _install
-        vars: { NAME: buf, VERSION: '{{.BUF_VERSION}}', PKG: github.com/bufbuild/buf/cmd/buf }
+        vars:
+          {
+            NAME: buf,
+            VERSION: "{{.BUF_VERSION}}",
+            PKG: github.com/bufbuild/buf/cmd/buf,
+          }
 
   tools:protoc-gen-go:
     internal: true
@@ -145,7 +172,12 @@ tasks:
       - 'test "$("{{.PROTOC_GEN_GO}}" --version 2>/dev/null)" = "protoc-gen-go v{{.PROTOC_GEN_GO_VERSION}}"'
     cmds:
       - task: _install
-        vars: { NAME: protoc-gen-go, VERSION: '{{.PROTOC_GEN_GO_VERSION}}', PKG: google.golang.org/protobuf/cmd/protoc-gen-go }
+        vars:
+          {
+            NAME: protoc-gen-go,
+            VERSION: "{{.PROTOC_GEN_GO_VERSION}}",
+            PKG: google.golang.org/protobuf/cmd/protoc-gen-go,
+          }
 
   tools:protoc-gen-go-grpc:
     internal: true
@@ -153,12 +185,21 @@ tasks:
       - 'test "$("{{.PROTOC_GEN_GO_GRPC}}" --version 2>/dev/null)" = "protoc-gen-go-grpc {{.PROTOC_GEN_GO_GRPC_VERSION}}"'
     cmds:
       - task: _install
-        vars: { NAME: protoc-gen-go-grpc, VERSION: '{{.PROTOC_GEN_GO_GRPC_VERSION}}', PKG: google.golang.org/grpc/cmd/protoc-gen-go-grpc }
+        vars:
+          {
+            NAME: protoc-gen-go-grpc,
+            VERSION: "{{.PROTOC_GEN_GO_GRPC_VERSION}}",
+            PKG: google.golang.org/grpc/cmd/protoc-gen-go-grpc,
+          }
+
+  tools:ogen:
+    internal: true
+    status:
 
   _install:
     internal: true
     requires:
-      vars: [ NAME, VERSION, PKG ]
+      vars: [NAME, VERSION, PKG]
     cmds:
       - '{{.STEP}} "Установка {{.NAME}} v{{.VERSION}}"'
       - GOBIN={{.BIN_DIR}} go install {{.PKG}}@v{{.VERSION}}
@@ -168,7 +209,7 @@ tasks:
 
   fmt:
     desc: Форматирование (форматтеры из секции formatters в .golangci.yaml)
-    deps: [ tools:golangci-lint ]
+    deps: [tools:golangci-lint]
     cmds:
       - '{{.STEP}} "fmt"'
       - |
@@ -179,7 +220,7 @@ tasks:
 
   lint:
     desc: Линтер по всему проекту
-    deps: [ tools:golangci-lint ]
+    deps: [tools:golangci-lint]
     cmds:
       - '{{.STEP}} "lint"'
       - |
@@ -190,7 +231,7 @@ tasks:
 
   lint:fix:
     desc: Линтер с автофиксом
-    deps: [ tools:golangci-lint ]
+    deps: [tools:golangci-lint]
     cmds:
       - '{{.STEP}} "lint --fix"'
       - |
@@ -201,7 +242,7 @@ tasks:
 
   lint:dupl:
     desc: Поиск дублирования кода (не блокирует пуш — в основной набор не входит)
-    deps: [ tools:golangci-lint ]
+    deps: [tools:golangci-lint]
     cmds:
       - '{{.STEP}} "dupl"'
       - |
@@ -212,7 +253,7 @@ tasks:
 
   lint:new:
     desc: Линтер только по изменениям относительно {{.MAIN_BRANCH}} (для legacy-кода)
-    deps: [ tools:golangci-lint ]
+    deps: [tools:golangci-lint]
     cmds:
       - '{{.STEP}} "lint (новый код относительно {{.MAIN_BRANCH}})"'
       - |
@@ -222,7 +263,7 @@ tasks:
         done
 
   fix:
-    desc: 'Применить автоматические исправления'
+    desc: "Применить автоматические исправления"
     cmds:
       - '{{.STEP}} "go fix"'
       - |
@@ -232,7 +273,7 @@ tasks:
         done
 
   fix:diff:
-    desc: 'Посмотреть предложенные исправления'
+    desc: "Посмотреть предложенные исправления"
     cmds:
       - '{{.STEP}} "diff (fix)"'
       - |
@@ -244,7 +285,7 @@ tasks:
   # ============================================================== tests ===
 
   test:
-    desc: 'Тесты с race detector — task test -- -run TestName'
+    desc: "Тесты с race detector — task test -- -run TestName"
     cmds:
       - '{{.STEP}} "test (-race)"'
       - |
@@ -254,9 +295,9 @@ tasks:
         done
 
   test:stress:
-    desc: 'Многократный прогон — ловит флаки и гонки (task test:stress COUNT=20)'
+    desc: "Многократный прогон — ловит флаки и гонки (task test:stress COUNT=20)"
     vars:
-      COUNT: '{{.COUNT | default 100}}'
+      COUNT: "{{.COUNT | default 100}}"
     cmds:
       - '{{.STEP}} "test x{{.COUNT}} (-race)"'
       - |
@@ -313,11 +354,11 @@ tasks:
         done
 
   run:
-    desc: 'Запуск одного сервиса — task run MODULE=order (переменные из .env)'
-    dir: '{{.ROOT_DIR}}/{{.MODULE}}'
+    desc: "Запуск одного сервиса — task run MODULE=order (переменные из .env)"
+    dir: "{{.ROOT_DIR}}/{{.MODULE}}"
     preconditions:
       - sh: test -f go.mod && test -d "{{.CMD}}"
-        msg: 'В модуле {{.MODULE}} нет go.mod или {{.CMD}}'
+        msg: "В модуле {{.MODULE}} нет go.mod или {{.CMD}}"
     cmds:
       - '{{.STEP}} "run {{.MODULE}} {{.CMD}}"'
       - go run {{.CMD}} {{.CLI_ARGS}}
@@ -337,43 +378,43 @@ tasks:
 
   migrate:up:
     desc: Накатить все миграции
-    deps: [ tools:goose ]
+    deps: [tools:goose]
     preconditions: &goose_env
       - sh: test -n "$GOOSE_DRIVER" && test -n "$GOOSE_DBSTRING"
         msg: GOOSE_DRIVER / GOOSE_DBSTRING не заданы — проверь .env
     cmds:
       - '{{.STEP}} "migrate up"'
-      - '{{.GOOSE}} up'
+      - "{{.GOOSE}} up"
       - '{{.OK}} "миграции накачены"'
 
   migrate:down:
     desc: Откатить последнюю миграцию
-    deps: [ tools:goose ]
+    deps: [tools:goose]
     prompt: Откатить последнюю миграцию?
     preconditions: *goose_env
     cmds:
       - '{{.STEP}} "migrate down"'
-      - '{{.GOOSE}} down'
+      - "{{.GOOSE}} down"
       - '{{.OK}} "последняя миграция откачена"'
 
   migrate:status:
     desc: Статус миграций
-    deps: [ tools:goose ]
+    deps: [tools:goose]
     preconditions: *goose_env
     cmds:
       - '{{.STEP}} "migrate status"'
-      - '{{.GOOSE}} status'
+      - "{{.GOOSE}} status"
 
   migrate:create:
-    desc: 'Новая миграция — task migrate:create -- add_sessions'
-    deps: [ tools:goose ]
+    desc: "Новая миграция — task migrate:create -- add_sessions"
+    deps: [tools:goose]
     # requires тут не подходит: CLI_ARGS определена всегда, просто пустая.
     preconditions:
       - sh: test -n "{{.CLI_ARGS}}"
-        msg: 'укажи имя миграции — task migrate:create -- add_sessions'
+        msg: "укажи имя миграции — task migrate:create -- add_sessions"
     cmds:
       - '{{.STEP}} "migrate create {{.CLI_ARGS}}"'
-      - '{{.GOOSE}} create {{.CLI_ARGS}} sql'
+      - "{{.GOOSE}} create {{.CLI_ARGS}} sql"
 
   # ============================================================== proto ===
 
@@ -394,7 +435,7 @@ tasks:
   # При remote-плагинах Buf локальные бинарники не нужны.
   proto:install-plugins:
     desc: Установить плагины Go и gRPC в ./bin (нужные версии пропускаются)
-    deps: [ tools:protoc-gen-go, tools:protoc-gen-go-grpc ]
+    deps: [tools:protoc-gen-go, tools:protoc-gen-go-grpc]
     cmds:
       - '{{.OK}} "protoc-gen-go v{{.PROTOC_GEN_GO_VERSION}} / protoc-gen-go-grpc v{{.PROTOC_GEN_GO_GRPC_VERSION}} -> ./bin"'
 
@@ -402,8 +443,8 @@ tasks:
   # Buf очищает пути out плагинов; отдельная очистка в Taskfile не нужна.
   proto:gen:
     desc: Генерация protobuf и gRPC кода через Buf
-    deps: [ tools:buf, proto:install-plugins ]
-    dir: '{{.ROOT_DIR}}'
+    deps: [tools:buf, proto:install-plugins]
+    dir: "{{.ROOT_DIR}}"
     env:
       PATH: '{{.BIN_DIR}}{{if eq OS "windows"}};{{else}}:{{end}}{{.PATH}}'
     preconditions:
@@ -413,32 +454,31 @@ tasks:
     # если что-то поменялось. Глобы ограничены каталогами, а не **/*.proto
     # по всему репо, чтобы fingerprinting не обходил bin/, vendor/ и т.п.
     sources:
-      - '{{.PROTO_DIR}}/**/*.proto'
+      - "{{.PROTO_DIR}}/**/*.proto"
       - buf.yaml
       - buf.gen.yaml
       - Taskfile*.yml
       - Taskfile*.yaml
-      - '{{.PROTOC_GEN_GO}}'
-      - '{{.PROTOC_GEN_GO_GRPC}}'
+      - "{{.PROTOC_GEN_GO}}"
+      - "{{.PROTOC_GEN_GO_GRPC}}"
     generates:
-      - '{{.PB_DIR}}/**/*.go'
+      - "{{.PB_DIR}}/**/*.go"
     cmds:
       - '{{.STEP}} "buf generate"'
-      - '{{.BUF}} generate'
+      - "{{.BUF}} generate"
       - '{{.OK}} "{{.PROTO_DIR}} -> {{.PB_DIR}}"'
 
   proto:lint:
     desc: Линтер proto-файлов
-    deps: [ tools:buf ]
+    deps: [tools:buf]
     cmds:
       - '{{.STEP}} "buf lint"'
-      - '{{.BUF}} lint shared/proto'
+      - "{{.BUF}} lint shared/proto"
       - '{{.OK}} "proto без замечаний"'
-
 
   proto:breaking:
     desc: Проверка ломающих изменений относительно {{.MAIN_BRANCH}}
-    deps: [ tools:buf ]
+    deps: [tools:buf]
     cmds:
       - '{{.STEP}} "buf breaking (vs {{.MAIN_BRANCH}})"'
       - "{{.BUF}} breaking --against '.git#branch={{.MAIN_BRANCH}}'"
