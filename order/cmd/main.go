@@ -66,19 +66,19 @@ type Order struct {
 
 type OrderStorage struct {
 	mu    sync.RWMutex
-	order map[uuid.UUID]*Order
+	order map[string]*Order
 }
 
 func NewOrderStorage() *OrderStorage {
 	return &OrderStorage{
-		order: make(map[uuid.UUID]*Order),
+		order: make(map[string]*Order),
 	}
 }
 
 func (s *OrderStorage) CreateOrder(order *Order) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.order[order.OrderUUID] = order
+	s.order[order.OrderUUID.String()] = order
 	return nil
 }
 
@@ -120,9 +120,6 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 }
 
 func (h *OrderHandler) GetOrderByUUID(ctx context.Context, params orderv1.GetOrderByUUIDParams) (orderv1.GetOrderByUUIDRes, error) {
-	// TODO: получение order по uuid
-
-	return nil, nil
 }
 
 func (h *OrderHandler) NewError(_ context.Context, err error) *orderv1.GenericErrorStatusCode {
