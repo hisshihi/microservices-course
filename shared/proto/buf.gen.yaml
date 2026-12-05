@@ -1,4 +1,11 @@
 version: v2
 
 plugins:
-  - out: protoc-gen-go
+  - local: ../../bin/protoc-gen-go
+    out: ../pkg/proto
+    opt: 
+    - paths=source_relative
+  - local: ../../bin/protoc-gen-go-grpc
+    out: ../pkg/proto
+    opt:
+    - paths=source_relative
