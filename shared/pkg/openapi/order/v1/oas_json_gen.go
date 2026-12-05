@@ -5,10 +5,10 @@ package orderv1
 import (
 	"math/bits"
 	"strconv"
+	"uuid"
 
 	"github.com/go-faster/errors"
 	"github.com/go-faster/jx"
-	"github.com/google/uuid"
 	"github.com/ogen-go/ogen/json"
 	"github.com/ogen-go/ogen/validate"
 )
@@ -363,13 +363,13 @@ func (s *CreateOrderRequest) Encode(e *jx.Encoder) {
 func (s *CreateOrderRequest) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("user_uuid")
-		json.EncodeUUID(e, s.UserUUID)
+		json.EncodeUUIDOf(e, s.UserUUID)
 	}
 	{
 		e.FieldStart("part_uuids")
 		e.ArrStart()
 		for _, elem := range s.PartUuids {
-			json.EncodeUUID(e, elem)
+			json.EncodeUUIDOf(e, elem)
 		}
 		e.ArrEnd()
 	}
@@ -392,7 +392,7 @@ func (s *CreateOrderRequest) Decode(d *jx.Decoder) error {
 		case "user_uuid":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
+				v, err := json.DecodeUUIDOf[uuid.UUID](d)
 				s.UserUUID = v
 				if err != nil {
 					return err
@@ -407,7 +407,7 @@ func (s *CreateOrderRequest) Decode(d *jx.Decoder) error {
 				s.PartUuids = make([]uuid.UUID, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
 					var elem uuid.UUID
-					v, err := json.DecodeUUID(d)
+					v, err := json.DecodeUUIDOf[uuid.UUID](d)
 					elem = v
 					if err != nil {
 						return err
@@ -856,7 +856,7 @@ func (o OptUUID) Encode(e *jx.Encoder) {
 	if !o.Set {
 		return
 	}
-	json.EncodeUUID(e, o.Value)
+	json.EncodeUUIDOf(e, o.Value)
 }
 
 // Decode decodes uuid.UUID from json.
@@ -865,7 +865,7 @@ func (o *OptUUID) Decode(d *jx.Decoder) error {
 		return errors.New("invalid: unable to decode OptUUID to nil")
 	}
 	o.Set = true
-	v, err := json.DecodeUUID(d)
+	v, err := json.DecodeUUIDOf[uuid.UUID](d)
 	if err != nil {
 		return err
 	}
@@ -897,17 +897,17 @@ func (s *Order) Encode(e *jx.Encoder) {
 func (s *Order) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("user_uuid")
-		json.EncodeUUID(e, s.UserUUID)
+		json.EncodeUUIDOf(e, s.UserUUID)
 	}
 	{
 		e.FieldStart("order_uuid")
-		json.EncodeUUID(e, s.OrderUUID)
+		json.EncodeUUIDOf(e, s.OrderUUID)
 	}
 	{
 		e.FieldStart("part_uuids")
 		e.ArrStart()
 		for _, elem := range s.PartUuids {
-			json.EncodeUUID(e, elem)
+			json.EncodeUUIDOf(e, elem)
 		}
 		e.ArrEnd()
 	}
@@ -955,7 +955,7 @@ func (s *Order) Decode(d *jx.Decoder) error {
 		case "user_uuid":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
+				v, err := json.DecodeUUIDOf[uuid.UUID](d)
 				s.UserUUID = v
 				if err != nil {
 					return err
@@ -967,7 +967,7 @@ func (s *Order) Decode(d *jx.Decoder) error {
 		case "order_uuid":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
+				v, err := json.DecodeUUIDOf[uuid.UUID](d)
 				s.OrderUUID = v
 				if err != nil {
 					return err
@@ -982,7 +982,7 @@ func (s *Order) Decode(d *jx.Decoder) error {
 				s.PartUuids = make([]uuid.UUID, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
 					var elem uuid.UUID
-					v, err := json.DecodeUUID(d)
+					v, err := json.DecodeUUIDOf[uuid.UUID](d)
 					elem = v
 					if err != nil {
 						return err

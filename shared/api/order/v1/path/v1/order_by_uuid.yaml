@@ -40,4 +40,3 @@ get:
         application/json:
           schema:
             $ref: "../../components/order/errors/generic_error.yaml"
-

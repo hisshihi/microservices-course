@@ -4,9 +4,9 @@ package orderv1
 
 import (
 	"fmt"
+	"uuid"
 
 	"github.com/go-faster/errors"
-	"github.com/google/uuid"
 )
 
 func (s *GenericErrorStatusCode) Error() string {

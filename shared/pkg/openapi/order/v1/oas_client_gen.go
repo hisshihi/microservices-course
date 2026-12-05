@@ -221,7 +221,7 @@ func (c *Client) sendGetOrderByUUID(ctx context.Context, params GetOrderByUUIDPa
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.UUIDToString(params.OrderUUID))
+			return e.EncodeValue(conv.UUIDOfToString(params.OrderUUID))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}

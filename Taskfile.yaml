@@ -44,7 +44,7 @@ vars:
   BUF_VERSION: 1.75.0
   PROTOC_GEN_GO_VERSION: 1.36.12
   PROTOC_GEN_GO_GRPC_VERSION: 1.6.2
-  OGEN_VERSION: 1.25.0
+  OGEN_VERSION: 1.26.0
 
   GOLANGCI_LINT: "{{.BIN_DIR}}/golangci-lint"
   GOOSE: "{{.BIN_DIR}}/goose"
@@ -113,6 +113,7 @@ tasks:
         tools:buf,
         tools:protoc-gen-go,
         tools:protoc-gen-go-grpc,
+        tools:ogen,
       ]
     cmds:
       - '{{.STEP}} "Инструменты в ./bin"'
@@ -122,6 +123,7 @@ tasks:
         {{.OK}} "$(printf '%-15s %s' buf v{{.BUF_VERSION}})"
         {{.OK}} "$(printf '%-19s %s' protoc-gen-go v{{.PROTOC_GEN_GO_VERSION}})"
         {{.OK}} "$(printf '%-19s %s' protoc-gen-go-grpc v{{.PROTOC_GEN_GO_GRPC_VERSION}})"
+        {{.OK}} "$(printf '%-19s %s' ogen v{{.OGEN_VERSION}})"
         {{.INFO}} "собраны под {{.GO_VERSION}}"
 
   tools:golangci-lint:
@@ -195,6 +197,15 @@ tasks:
   tools:ogen:
     internal: true
     status:
+      - 'test "$("{{.OGEN}}" --version 2>/dev/null)" = "ogen {{.OGEN_VERSION}}"'
+    cmds:
+      - task: _install
+        vars:
+          {
+            NAME: ogen,
+            VERSION: "{{.OGEN_VERSION}}",
+            PKG: github.com/ogen-go/ogen/cmd/ogen,
+          }
 
   _install:
     internal: true
@@ -416,6 +427,14 @@ tasks:
       - '{{.STEP}} "migrate create {{.CLI_ARGS}}"'
       - "{{.GOOSE}} create {{.CLI_ARGS}} sql"
 
+  # ============================================================== openapi ===
+  openapi:gen:
+    desc: Генерация OpenAPI через ogen
+    deps: [tools:ogen]
+    cmds:
+      - '{{.STEP}} "generate openapi for ogen"'
+      - "{{.OGEN}} --config shared/api/order/v1/.ogen.yaml --clean --package orderv1 --target shared/pkg/openapi/order/v1 shared/api/order/v1/order.openapi.yaml"
+
   # ============================================================== proto ===
 
   proto:
@@ -448,15 +467,15 @@ tasks:
     env:
       PATH: '{{.BIN_DIR}}{{if eq OS "windows"}};{{else}}:{{end}}{{.PATH}}'
     preconditions:
-      - sh: test -f buf.yaml && test -f buf.gen.yaml
-        msg: нет buf.yaml / buf.gen.yaml в корне проекта
+      - sh: test -f shared/proto/buf.yaml && test -f shared/proto/buf.gen.yaml
+        msg: нет buf.yaml / buf.gen.yaml в shared/proto/
     # Без sources/generates задача выполнялась бы всегда; с ними — только
     # если что-то поменялось. Глобы ограничены каталогами, а не **/*.proto
     # по всему репо, чтобы fingerprinting не обходил bin/, vendor/ и т.п.
     sources:
       - "{{.PROTO_DIR}}/**/*.proto"
-      - buf.yaml
-      - buf.gen.yaml
+      - shared/proto/buf.yaml
+      - shared/proto/buf.gen.yaml
       - Taskfile*.yml
       - Taskfile*.yaml
       - "{{.PROTOC_GEN_GO}}"
