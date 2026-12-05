@@ -60,7 +60,7 @@ vars:
     sh: go env GOVERSION
 
   # Можно выбрать один или несколько сервисов: task test MODULES="order payment".
-  MODULES: order payment inventory
+  MODULES: order payment inventory shared
   MODULE: order
 
   # ------------------------------------------------------------- вывод ---
@@ -484,7 +484,7 @@ tasks:
       - "{{.PB_DIR}}/**/*.go"
     cmds:
       - '{{.STEP}} "buf generate"'
-      - "{{.BUF}} generate"
+      - 'cd shared/proto && "{{.BUF}}" generate'
       - '{{.OK}} "{{.PROTO_DIR}} -> {{.PB_DIR}}"'
 
   proto:lint:
