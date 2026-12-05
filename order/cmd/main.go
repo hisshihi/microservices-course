@@ -16,7 +16,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	guuid "github.com/google/uuid"
 	orderv1 "github.com/hisshihi/microservices-course/shared/pkg/openapi/order/v1"
 )
 
@@ -136,18 +135,13 @@ func (h *OrderHandler) GetOrderByUUID(ctx context.Context, params orderv1.GetOrd
 		return &orderv1.GetOrderNotFound{Code: "order_not_found", Message: "Заказ не найден"}, nil
 	}
 
-	partUUIDs := make([]guuid.UUID, 0, len(order.PartUUIDs))
-	for _, part := range order.PartUUIDs {
-		partUUIDs = append(partUUIDs, guuid.UUID(part))
-	}
-
 	return &orderv1.Order{
-		UserUUID:        guuid.UUID(order.UserUUID),
-		OrderUUID:       guuid.UUID(order.OrderUUID),
+		UserUUID:        order.UserUUID,
+		OrderUUID:       order.OrderUUID,
 		TotalPrice:      float32(order.TotalPrice),
 		TransactionUUID: orderv1.OptUUID{Set: false},
 		Status:          orderv1.StatusEnum(order.Status),
-		PartUuids:       partUUIDs,
+		PartUuids:       order.PartUUIDs,
 	}, nil
 }
 
