@@ -22,6 +22,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Category категория детали
 type Category int32
 
 const (
@@ -393,6 +394,7 @@ func (x *Manufacturer) GetWebsite() string {
 	return ""
 }
 
+// Value фильтрация по типу
 type Value struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	StringValue   string                 `protobuf:"bytes,1,opt,name=string_value,json=stringValue,proto3" json:"string_value,omitempty"`
@@ -461,6 +463,7 @@ func (x *Value) GetBoolValue() bool {
 	return false
 }
 
+// Part деталь
 type Part struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Уникальный идентификатор детали.

@@ -34,7 +34,7 @@ message ListPartsResponse {
   repeated Part parts = 1;
 }
 
-
+// Category категория детали
 enum Category {
   // Неизвестная категория.
   CATEGORY_UNSPECIFIED = 0;
@@ -63,6 +63,7 @@ message Manufacturer {
   string website = 3;
 }
 
+// Value фильтрация по типу
 message Value {
   string string_value = 1;
   int64 int64_value = 2;
@@ -70,6 +71,7 @@ message Value {
   bool bool_value = 4;
 }
 
+// Part деталь
 message Part {
   // Уникальный идентификатор детали.
   string uuid = 1;
