@@ -104,12 +104,10 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 	orderUUID := uuid.New()
 
 	partUUIDs := make([]uuid.UUID, 0, len(req.PartUuids))
-	for _, part := range req.PartUuids {
-		partUUIDs = append(partUUIDs, uuid.UUID(part))
-	}
+	partUUIDs = append(partUUIDs, req.GetPartUuids()...)
 
 	order := Order{
-		UserUUID:  uuid.UUID(req.UserUUID),
+		UserUUID:  req.UserUUID,
 		OrderUUID: orderUUID,
 		PartUUIDs: partUUIDs,
 		Status:    PendingPayment,
@@ -117,7 +115,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 
 	err := h.orderStorage.CreateOrder(&order)
 	if err != nil {
-		return &orderv1.CreateOrderInternalError{
+		return &orderv1.CreateOrderInternalError{ //nolint:nilerr // намеренно не возращаем err, чтобы openapi вернул нужную ошибку HTTP
 			Code:    "invalid_create_order",
 			Message: "При создании заказа возникла ошибка. Пожалуйста, попробуйте позже или обратитесь в поддержку",
 		}, nil
@@ -132,7 +130,7 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 func (h *OrderHandler) GetOrderByUUID(ctx context.Context, params orderv1.GetOrderByUUIDParams) (orderv1.GetOrderByUUIDRes, error) {
 	order, err := h.orderStorage.GetOrder(params.OrderUUID.String())
 	if err != nil {
-		return &orderv1.GetOrderNotFound{Code: "order_not_found", Message: "Заказ не найден"}, nil
+		return &orderv1.GetOrderNotFound{Code: "order_not_found", Message: "Заказ не найден"}, nil //nolint:nilerr // ошибка линтера игнорирутеся намеренно, чтобы openapi правильно вывел кастомную ошибку
 	}
 
 	return &orderv1.Order{
