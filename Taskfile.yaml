@@ -39,7 +39,7 @@ vars:
 
   # ----------------------------------------------------------- версии ---
   # Без префикса "v" — так их удобнее сверять с выводом `version`.
-  GOLANGCI_LINT_VERSION: 2.15.0
+  GOLANGCI_LINT_VERSION: 2.16.0
   GOOSE_VERSION: 3.29.0
   BUF_VERSION: 1.75.0
   PROTOC_GEN_GO_VERSION: 1.36.12
@@ -360,6 +360,8 @@ tasks:
       - '{{.STEP}} "build {{.CMD}}"'
       - |
         for module in {{.MODULES}}; do
+          [ "$module" = "shared" ] && continue
+
           (cd "$module" && CGO_ENABLED=0 go build -trimpath {{.CLI_ARGS}} -o "{{.BIN_DIR}}/$module" {{.CMD}}) || exit $?
           {{.OK}} "$module — собран bin/$module"
         done
