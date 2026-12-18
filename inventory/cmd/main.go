@@ -7,6 +7,8 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"slices"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -107,9 +109,9 @@ func NewInventoryService() *InventoryService {
 			Weight: 20,
 		},
 		Manufacturer: &inventoryv1.Manufacturer{
-			Name:    "Russian Engine",
-			Country: "Russia",
-			Website: "https://russian-space.ru",
+			Name:    "China engine",
+			Country: "China",
+			Website: "https://china-space.ru",
 		},
 		CreatedAt: timestamppb.New(time.Now().UTC()),
 		UpdatedAt: timestamppb.New(time.Now().UTC()),
@@ -132,6 +134,66 @@ func NewInventoryService() *InventoryService {
 	}
 }
 
+func (s *InventoryService) getAllParts() []*inventoryv1.Part {
+	parts := make([]*inventoryv1.Part, 0, len(s.part))
+	for _, part := range s.part {
+		parts = append(parts, part)
+	}
+	return parts
+}
+
+func (s *InventoryService) filterParts(uuids, tags, names, manufactureCountires []string, categories []inventoryv1.Category) []*inventoryv1.Part {
+	parts := make([]*inventoryv1.Part, 0, len(s.part))
+	for k, v := range s.part {
+		if len(uuids) > 0 {
+			if slices.Contains(uuids, k) {
+				parts = checkUnique(v, parts)
+			}
+		}
+
+		if len(tags) > 0 {
+			for _, tag := range tags {
+				if slices.Contains(v.GetTags(), tag) {
+					parts = checkUnique(v, parts)
+				}
+			}
+		}
+
+		if len(names) > 0 {
+			for _, name := range names {
+				if strings.EqualFold(v.GetName(), name) {
+					parts = checkUnique(v, parts)
+				}
+			}
+		}
+
+		if len(categories) > 0 {
+			for _, category := range categories {
+				if v.GetCategory() == category {
+					parts = checkUnique(v, parts)
+				}
+			}
+		}
+
+		if len(manufactureCountires) > 0 {
+			for _, country := range manufactureCountires {
+				if strings.EqualFold(country, v.GetManufacturer().GetCountry()) {
+					parts = checkUnique(v, parts)
+				}
+			}
+		}
+	}
+
+	return parts
+}
+
+func checkUnique(part *inventoryv1.Part, parts []*inventoryv1.Part) []*inventoryv1.Part {
+	if !slices.Contains(parts, part) {
+		parts = append(parts, part)
+	}
+	return parts
+}
+
 func (s *InventoryService) GetPart(_ context.Context, req *inventoryv1.GetPartRequest) (*inventoryv1.GetPartResponse, error) {
 	s.mu.RLock()
 	part, ok := s.part[req.GetUuid()]
@@ -142,6 +204,25 @@ func (s *InventoryService) GetPart(_ context.Context, req *inventoryv1.GetPartRe
 	}
 
 	return &inventoryv1.GetPartResponse{Part: part}, nil
+}
+
+func (s *InventoryService) ListParts(_ context.Context, req *inventoryv1.ListPartsRequest) (*inventoryv1.ListPartsResponse, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	filter := req.GetFilter()
+	if filter == nil || (len(filter.GetCategories()) == 0 &&
+		len(filter.GetManufacturerCountries()) == 0 &&
+		len(filter.GetNames()) == 0 &&
+		len(filter.GetTags()) == 0 &&
+		len(filter.GetUuids()) == 0) {
+		return &inventoryv1.ListPartsResponse{
+			Parts: s.getAllParts(),
+		}, nil
+	}
+
+	parts := s.filterParts(filter.GetUuids(), filter.GetTags(), filter.GetNames(), filter.GetManufacturerCountries(), filter.GetCategories())
+
+	return &inventoryv1.ListPartsResponse{Parts: parts}, nil
 }
 
 func main() {
