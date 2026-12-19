@@ -32,6 +32,11 @@ var (
 	part3Quantity = 5
 )
 
+const (
+	fuelType = "fuel_type"
+	turbo    = "turbo"
+)
+
 type InventoryService struct {
 	inventoryv1.UnimplementedInventoryServiceServer
 
@@ -50,7 +55,7 @@ func NewInventoryService() *InventoryService {
 		Name:          "Trubo Engine",
 		Description:   "Супер крутой двигатель 3000",
 		Category:      inventoryv1.Category_CATEGORY_ENGINE,
-		Tags:          []string{"engine", "test", "turbo", "russia"},
+		Tags:          []string{"engine", turbo, "russia"},
 		Price:         float64(part1Price),
 		StockQuantity: int64(part1Quantity),
 		Dimensions:    &inventoryv1.Dimensions{Length: float64(10), Width: float64(20), Height: float64(11), Weight: float64(30)},
@@ -58,10 +63,10 @@ func NewInventoryService() *InventoryService {
 		CreatedAt:     timestamppb.New(time.Now().UTC()),
 		UpdatedAt:     timestamppb.New(time.Now().UTC()),
 		Metadata: map[string]*inventoryv1.Value{
-			"fuel_type":  {Value: &inventoryv1.Value_StringValue{StringValue: "hydrogen"}},
+			fuelType:     {Value: &inventoryv1.Value_StringValue{StringValue: "hydrogen"}},
 			"power":      {Value: &inventoryv1.Value_Int64Value{Int64Value: 3000}},
 			"efficiency": {Value: &inventoryv1.Value_DoubleValue{DoubleValue: 0.95}},
-			"turbo":      {Value: &inventoryv1.Value_BoolValue{BoolValue: true}},
+			turbo:        {Value: &inventoryv1.Value_BoolValue{BoolValue: true}},
 		},
 	}
 
@@ -87,7 +92,7 @@ func NewInventoryService() *InventoryService {
 		CreatedAt: timestamppb.New(time.Now().UTC()),
 		UpdatedAt: timestamppb.New(time.Now().UTC()),
 		Metadata: map[string]*inventoryv1.Value{
-			"fuel_type": {Value: &inventoryv1.Value_StringValue{StringValue: "hydrogen"}},
+			fuelType:    {Value: &inventoryv1.Value_StringValue{StringValue: "hydrogen"}},
 			"volume":    {Value: &inventoryv1.Value_Int64Value{Int64Value: 100}},
 			"purity":    {Value: &inventoryv1.Value_DoubleValue{DoubleValue: 0.98}},
 			"flammable": {Value: &inventoryv1.Value_BoolValue{BoolValue: true}},
@@ -116,10 +121,10 @@ func NewInventoryService() *InventoryService {
 		CreatedAt: timestamppb.New(time.Now().UTC()),
 		UpdatedAt: timestamppb.New(time.Now().UTC()),
 		Metadata: map[string]*inventoryv1.Value{
-			"fuel_type":  {Value: &inventoryv1.Value_StringValue{StringValue: "methane"}},
+			fuelType:     {Value: &inventoryv1.Value_StringValue{StringValue: "methane"}},
 			"power":      {Value: &inventoryv1.Value_Int64Value{Int64Value: 1500}},
 			"efficiency": {Value: &inventoryv1.Value_DoubleValue{DoubleValue: 0.80}},
-			"turbo":      {Value: &inventoryv1.Value_BoolValue{BoolValue: false}},
+			turbo:        {Value: &inventoryv1.Value_BoolValue{BoolValue: false}},
 		},
 	}
 
