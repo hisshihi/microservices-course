@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug inventory",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/inventory/cmd",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "DEV_MODE": "1"
+      },
+      "args": [],
+      "outputMode": "remote"
+    }
+  ]
+}
