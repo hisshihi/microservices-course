@@ -6,6 +6,7 @@ import (
 	"testing"
 	"uuid"
 
+	orderv1 "github.com/hisshihi/microservices-course/shared/pkg/openapi/order/v1"
 	"github.com/stretchr/testify/require"
 
 	main "github.com/hisshihi/microservice/order/cmd"
@@ -19,12 +20,12 @@ func TestOrderStorage_CreateStorage(t *testing.T) {
 
 	var wg sync.WaitGroup
 
-	order := main.Order{
+	order := orderv1.Order{
 		UserUUID:   uuid.New(),
 		OrderUUID:  uuid.New(),
-		PartUUIDs:  []uuid.UUID{uuid.New()},
+		PartUuids:  []uuid.UUID{uuid.New()},
 		TotalPrice: 0,
-		Status:     main.PendingPayment,
+		Status:     orderv1.StatusEnumPENDINGPAYMENT,
 	}
 
 	for range n {

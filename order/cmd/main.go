@@ -28,61 +28,25 @@ const (
 	shutdownTimeout   = 5 * time.Second
 )
 
-type Status string
-
-const (
-	PendingPayment Status = "PENDING_PAYMENT"
-	Paid           Status = "PAID"
-	Cancelled      Status = "CANCELLED"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
-
-type PaymentMethod string
-
-const (
-	Unknown       PaymentMethod = "UNKNOWN"
-	Card          PaymentMethod = "CARD"
-	SBP           PaymentMethod = "SBP"
-	CreditCard    PaymentMethod = "CREDIT_CARD"
-	InvestorMoney PaymentMethod = "INVESTOR_MONEY"
-)
-
-func (s PaymentMethod) String() string {
-	return string(s)
-}
-
-type Order struct {
-	UserUUID        uuid.UUID      `json:"user_uuid"`
-	OrderUUID       uuid.UUID      `json:"order_uuid"`
-	PartUUIDs       []uuid.UUID    `json:"part_uuids"`
-	TotalPrice      float64        `json:"total_price"`
-	TransactionUUID *uuid.UUID     `json:"transaction_uuid"` // Только если оплачено
-	PaymentMethod   *PaymentMethod `json:"payment_method"`
-	Status          Status         `json:"status"`
-}
-
 type OrderStorage struct {
 	mu    sync.RWMutex
-	order map[string]*Order
+	order map[string]*orderv1.Order
 }
 
 func NewOrderStorage() *OrderStorage {
 	return &OrderStorage{
-		order: make(map[string]*Order),
+		order: make(map[string]*orderv1.Order),
 	}
 }
 
-func (s *OrderStorage) CreateOrder(order *Order) error {
+func (s *OrderStorage) CreateOrder(order *orderv1.Order) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.order[order.OrderUUID.String()] = order
 	return nil
 }
 
-func (s *OrderStorage) GetOrder(orderID string) (*Order, error) {
+func (s *OrderStorage) GetOrder(orderID string) (*orderv1.Order, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	order, ok := s.order[orderID]
@@ -106,11 +70,11 @@ func (h *OrderHandler) CreateOrder(ctx context.Context, req *orderv1.CreateOrder
 	partUUIDs := make([]uuid.UUID, 0, len(req.PartUuids))
 	partUUIDs = append(partUUIDs, req.GetPartUuids()...)
 
-	order := Order{
+	order := orderv1.Order{
 		UserUUID:  req.UserUUID,
 		OrderUUID: orderUUID,
-		PartUUIDs: partUUIDs,
-		Status:    PendingPayment,
+		PartUuids: partUUIDs,
+		Status:    orderv1.StatusEnumPENDINGPAYMENT,
 	}
 
 	err := h.orderStorage.CreateOrder(&order)
@@ -139,7 +103,7 @@ func (h *OrderHandler) GetOrderByUUID(ctx context.Context, params orderv1.GetOrd
 		TotalPrice:      float32(order.TotalPrice),
 		TransactionUUID: orderv1.OptUUID{Set: false},
 		Status:          orderv1.StatusEnum(order.Status),
-		PartUuids:       order.PartUUIDs,
+		PartUuids:       order.PartUuids,
 	}, nil
 }
 
